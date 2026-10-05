@@ -1,12 +1,13 @@
 ﻿using System.IO;
 
+
 if (args.Length == 0)
 {
     Console.WriteLine("Utilização: dotnet run <caminho_do_ficheiro_de_log>");
     return; // Encerra o programa
 }
 string caminho = args[0];
-string[] linhas;
+IEnumerable<string> linhas;
 
 try
 {
@@ -25,7 +26,7 @@ catch (UnauthorizedAccessException)
     return; // Encerra o programa
 }
 
-if (linhas.Length == 0)
+if (!linhas.Any())
 {
     Console.WriteLine($"O ficheiro {caminho} está vazio. Nenhum pedido para analisar.");
     return; // Encerra o programa
@@ -68,9 +69,9 @@ foreach (var status in statusCodeCounts)
 
 class FileReader
 {
-    public static string[] ReadLogFile(string filePath)
+    public static IEnumerable<string> ReadLogFile(string filePath)
     {
-        return File.ReadAllLines(filePath);
+        return File.ReadLines(filePath);
     }
 }
 
