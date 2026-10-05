@@ -1,6 +1,12 @@
 ﻿using System.IO;
 
-string caminho = "C:\\DEV\\LogsLens\\LogsLens\\access.log";
+if (args.Length == 0)
+{
+    Console.WriteLine("Utilização: dotnet run <caminho_do_ficheiro_de_log>");
+    return; // Encerra o programa
+}
+
+string caminho = args[0];
 
 string[] linhas = FileReader.ReadLogFile(caminho);
 
