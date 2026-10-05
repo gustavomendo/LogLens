@@ -5,10 +5,31 @@ if (args.Length == 0)
     Console.WriteLine("Utilização: dotnet run <caminho_do_ficheiro_de_log>");
     return; // Encerra o programa
 }
-
 string caminho = args[0];
+string[] linhas;
 
-string[] linhas = FileReader.ReadLogFile(caminho);
+try
+{
+
+    linhas = FileReader.ReadLogFile(caminho);
+}
+catch (FileNotFoundException)
+{
+    Console.WriteLine($"O ficheiro {caminho} não foi encontrado.");
+    return; // Encerra o programa
+
+}
+catch (UnauthorizedAccessException)
+{
+    Console.WriteLine($"Acesso negado ao ficheiro {caminho}.");
+    return; // Encerra o programa
+}
+
+if (linhas.Length == 0)
+{
+    Console.WriteLine($"O ficheiro {caminho} está vazio. Nenhum pedido para analisar.");
+    return; // Encerra o programa
+}
 
 Dictionary<int, int> statusCodeCounts = new Dictionary<int, int>();
 
@@ -49,10 +70,6 @@ class FileReader
 {
     public static string[] ReadLogFile(string filePath)
     {
-        if (!File.Exists(filePath))
-        {
-            throw new FileNotFoundException($"O arquivo {filePath} não foi encontrado.");
-        }
         return File.ReadAllLines(filePath);
     }
 }
