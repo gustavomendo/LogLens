@@ -32,11 +32,17 @@ if (!linhas.Any())
     return; // Encerra o programa
 }
 
-Dictionary<int, int> statusCodeCounts = new Dictionary<int, int>();
+int contadorLinhas = 0;
+Dictionary<string, int> tipoErro = new();
+const string FormatoInvalido = "Formato inválido";
+const string DadosInsuficientes = "Dados insuficientes";
+
+Dictionary<int, int> statusCodeCounts = new();
 
 foreach (var logEntry in linhas)
 {
     int statusCode = 0;
+    contadorLinhas++;
     try
     {
         statusCode = int.Parse(logEntry.Split(' ')[8]);
@@ -51,14 +57,31 @@ foreach (var logEntry in linhas)
     }
     catch (FormatException)
     {
-        Console.WriteLine("Linha corrompida: formato de código de status inválido.");
+        if (!tipoErro.ContainsKey(FormatoInvalido))
+        {
+           tipoErro[FormatoInvalido] = 1;
+        }
+        else
+         {
+           tipoErro[FormatoInvalido]++;
+         }
+        
     }
     catch (IndexOutOfRangeException)
     {
-        Console.WriteLine("Linha corrompida: A requisição não contem dados suficientes");
+        if (!tipoErro.ContainsKey(DadosInsuficientes))
+        {
+            tipoErro[DadosInsuficientes] = 1;
+        }
+        else
+        {
+            tipoErro[DadosInsuficientes]++;
+        }
     }
 }
-
+Console.WriteLine($"\nLinhas Lidas: {contadorLinhas}");
+Console.WriteLine("Linhas Válidas: " + (contadorLinhas - tipoErro.Values.Sum()));
+Console.WriteLine("Linhas Inválidas: " + tipoErro.Values.Sum());
 
 Console.WriteLine("\nContagem de códigos de status: ");
 foreach (var status in statusCodeCounts)
@@ -66,6 +89,9 @@ foreach (var status in statusCodeCounts)
     Console.WriteLine($"{status.Key}: {status.Value} pedidos");
 }
 
+Console.WriteLine("\nLinhas inválidas por tipo de erro: ");
+Console.WriteLine($"Formato inválido: {tipoErro.GetValueOrDefault(FormatoInvalido, 0)}");
+Console.WriteLine($"Dados insuficientes: {tipoErro.GetValueOrDefault(DadosInsuficientes, 0)}");
 
 class FileReader
 {
