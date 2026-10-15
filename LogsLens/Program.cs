@@ -1,6 +1,5 @@
 ﻿using System.IO;
 
-
 if (args.Length == 0)
 {
     Console.WriteLine("Utilização: dotnet run <caminho_do_ficheiro_de_log>");
@@ -87,7 +86,7 @@ Console.WriteLine($"Linhas Válidas: {contadorLinhas - linhasInvalidas}");
 Console.WriteLine($"Linhas Inválidas: {linhasInvalidas}");
 
 Console.WriteLine("\nContagem de códigos de status: ");
-foreach (var status in statusCodeCounts)
+foreach (var status in statusCodeCounts.OrderBy(x => x.Key))
 {
     string palavraPedido = status.Value == 1 ? "pedido" : "pedidos";
     Console.WriteLine($"{status.Key}: {status.Value} {palavraPedido}");
@@ -104,7 +103,3 @@ class FileReader
         return File.ReadLines(filePath);
     }
 }
-
-
-
-
