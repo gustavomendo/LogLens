@@ -1,34 +1,31 @@
-﻿using System.IO;
-
-if (args.Length == 0)
+﻿if (args.Length == 0)
 {
     Console.WriteLine("Utilização: dotnet run <caminho_do_ficheiro_de_log>");
-    return; // Encerra o programa
+    return;
 }
+
 string caminho = args[0];
 IEnumerable<string> linhas;
 
 try
 {
-
     linhas = FileReader.ReadLogFile(caminho);
 }
 catch (FileNotFoundException)
 {
     Console.WriteLine($"O ficheiro {caminho} não foi encontrado.");
-    return; // Encerra o programa
-
+    return;
 }
 catch (UnauthorizedAccessException)
 {
     Console.WriteLine($"Acesso negado ao ficheiro {caminho}.");
-    return; // Encerra o programa
+    return;
 }
 
 if (!linhas.Any())
 {
     Console.WriteLine($"O ficheiro {caminho} está vazio. Nenhum pedido para analisar.");
-    return; // Encerra o programa
+    return;
 }
 
 int contadorLinhas = 0;
@@ -40,44 +37,22 @@ Dictionary<int, int> statusCodeCounts = new();
 
 foreach (var logEntry in linhas)
 {
-    int statusCode = 0;
     contadorLinhas++;
     try
     {
-        statusCode = int.Parse(logEntry.Split(' ')[8]);
-        if (statusCodeCounts.ContainsKey(statusCode))
-        {
-            statusCodeCounts[statusCode]++;
-        }
-        else
-        {
-            statusCodeCounts[statusCode] = 1;
-        }
+        int statusCode = int.Parse(logEntry.Split(' ')[8]);
+        Contar(statusCodeCounts, statusCode);
     }
     catch (FormatException)
     {
-        if (!tipoErro.ContainsKey(FormatoInvalido))
-        {
-            tipoErro[FormatoInvalido] = 1;
-        }
-        else
-        {
-            tipoErro[FormatoInvalido]++;
-        }
-
+        Contar(tipoErro, FormatoInvalido);
     }
     catch (IndexOutOfRangeException)
     {
-        if (!tipoErro.ContainsKey(DadosInsuficientes))
-        {
-            tipoErro[DadosInsuficientes] = 1;
-        }
-        else
-        {
-            tipoErro[DadosInsuficientes]++;
-        }
+        Contar(tipoErro, DadosInsuficientes);
     }
 }
+
 int linhasInvalidas = tipoErro.Values.Sum();
 
 Console.WriteLine($"\nFicheiro: {caminho}");
@@ -95,6 +70,20 @@ foreach (var status in statusCodeCounts.OrderBy(x => x.Key))
 Console.WriteLine("\nLinhas inválidas por tipo de erro: ");
 Console.WriteLine($"{FormatoInvalido}: {tipoErro.GetValueOrDefault(FormatoInvalido, 0)}");
 Console.WriteLine($"{DadosInsuficientes}: {tipoErro.GetValueOrDefault(DadosInsuficientes, 0)}");
+
+// Soma 1 à contagem de uma chave: se ainda não existe, regista-a com 1.
+// É genérico (TChave) para servir tanto os códigos HTTP (int) como os tipos de erro (string).
+static void Contar<TChave>(Dictionary<TChave, int> contagens, TChave chave) where TChave : notnull
+{
+    if (contagens.ContainsKey(chave))
+    {
+        contagens[chave]++;
+    }
+    else
+    {
+        contagens[chave] = 1;
+    }
+}
 
 class FileReader
 {
