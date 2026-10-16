@@ -77,7 +77,7 @@ Console.WriteLine($"{DadosInsuficientes}: {tipoErro.GetValueOrDefault(DadosInsuf
 
 Console.WriteLine("\nContagem de pedidos por IP: ");
 // Mostra os 5 IPs com mais pedidos
-foreach (var ip in contagemIps.OrderByDescending(x => x.Value).Take(5))
+foreach (var ip in contagemIps.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(5))
 {
     string palavraPedido = ip.Value == 1 ? "pedido" : "pedidos";
     Console.WriteLine($"{ip.Key}: {ip.Value} {palavraPedido}");
