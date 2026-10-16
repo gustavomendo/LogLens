@@ -33,6 +33,7 @@ Dictionary<string, int> tipoErro = new();
 const string FormatoInvalido = "Formato inválido";
 const string DadosInsuficientes = "Dados insuficientes";
 
+Dictionary<string, int> contagemIps = new();
 Dictionary<int, int> statusCodeCounts = new();
 
 foreach (var logEntry in linhas)
@@ -40,8 +41,11 @@ foreach (var logEntry in linhas)
     contadorLinhas++;
     try
     {
-        int statusCode = int.Parse(logEntry.Split(' ')[8]);
+        string[] partes = logEntry.Split(' ');
+        int statusCode = int.Parse(partes[8]);
         Contar(statusCodeCounts, statusCode);
+        string ip = partes[0];
+        Contar(contagemIps, ip);
     }
     catch (FormatException)
     {
@@ -70,6 +74,14 @@ foreach (var status in statusCodeCounts.OrderBy(x => x.Key))
 Console.WriteLine("\nLinhas inválidas por tipo de erro: ");
 Console.WriteLine($"{FormatoInvalido}: {tipoErro.GetValueOrDefault(FormatoInvalido, 0)}");
 Console.WriteLine($"{DadosInsuficientes}: {tipoErro.GetValueOrDefault(DadosInsuficientes, 0)}");
+
+Console.WriteLine("\nContagem de pedidos por IP: ");
+// Mostra os 5 IPs com mais pedidos
+foreach (var ip in contagemIps.OrderByDescending(x => x.Value).Take(5))
+{
+    string palavraPedido = ip.Value == 1 ? "pedido" : "pedidos";
+    Console.WriteLine($"{ip.Key}: {ip.Value} {palavraPedido}");
+}
 
 // Soma 1 à contagem de uma chave: se ainda não existe, regista-a com 1.
 // É genérico (TChave) para servir tanto os códigos HTTP (int) como os tipos de erro (string).
