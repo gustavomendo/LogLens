@@ -35,6 +35,9 @@ const string DadosInsuficientes = "Dados insuficientes";
 
 Dictionary<string, int> contagemIps = new();
 Dictionary<int, int> statusCodeCounts = new();
+Dictionary<string, int> contagemEndpoints = new();
+
+const int TopN = 5;
 
 foreach (var logEntry in linhas)
 {
@@ -46,6 +49,8 @@ foreach (var logEntry in linhas)
         Contar(statusCodeCounts, statusCode);
         string ip = partes[0];
         Contar(contagemIps, ip);
+        string endpoint = partes[6];
+        Contar(contagemEndpoints, endpoint);
     }
     catch (FormatException)
     {
@@ -75,12 +80,20 @@ Console.WriteLine("\nLinhas inválidas por tipo de erro: ");
 Console.WriteLine($"{FormatoInvalido}: {tipoErro.GetValueOrDefault(FormatoInvalido, 0)}");
 Console.WriteLine($"{DadosInsuficientes}: {tipoErro.GetValueOrDefault(DadosInsuficientes, 0)}");
 
-Console.WriteLine("\nContagem de pedidos por IP: ");
-// Mostra os 5 IPs com mais pedidos
-foreach (var ip in contagemIps.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(5))
+Console.WriteLine($"\nTop {TopN} IPs com mais pedidos: ");
+
+
+foreach (var ip in contagemIps.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(TopN))
 {
     string palavraPedido = ip.Value == 1 ? "pedido" : "pedidos";
     Console.WriteLine($"{ip.Key}: {ip.Value} {palavraPedido}");
+}
+
+Console.WriteLine($"\nTop {TopN} Endpoints com mais pedidos: ");
+foreach (var endpoint in contagemEndpoints.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(TopN))
+{
+    string palavraPedido = endpoint.Value == 1 ? "pedido" : "pedidos";
+    Console.WriteLine($"{endpoint.Key}: {endpoint.Value} {palavraPedido}");
 }
 
 // Soma 1 à contagem de uma chave: se ainda não existe, regista-a com 1.
