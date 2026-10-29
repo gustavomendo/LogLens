@@ -1,4 +1,6 @@
-﻿if (args.Length == 0)
+﻿using System.Globalization;
+
+if (args.Length == 0)
 {
     Console.WriteLine("Utilização: dotnet run -- <caminho_do_ficheiro_de_log> [--codigo <número>]");
     return;
@@ -9,7 +11,7 @@ IEnumerable<string> linhas;
 
 
 int? filtroCodigo = null;
-int indiceCodigo = Array.IndexOf(args, "--codigo");
+int indiceCodigo = Array.IndexOf(args, "--codigo".ToLower());
 
 if (indiceCodigo != -1)
 {
@@ -28,6 +30,32 @@ if (indiceCodigo != -1)
     }
 
     filtroCodigo = codigo;
+}
+
+DateTime? filtroDataDesde = null;
+int indiceDataDesde = Array.IndexOf(args, "--desde".ToLower());
+if (indiceDataDesde != -1)
+{
+    if (indiceDataDesde + 1 >= args.Length)
+    {
+        Console.WriteLine("Falta o valor do --desde. Exemplo: --desde 2023-01-01");
+        return;
+    }
+    string valorDataDesde = args[indiceDataDesde + 1];
+
+    string formatoISO = "yyyy-MM-dd";
+
+    if (!DateTime.TryParseExact(
+            valorDataDesde,
+            formatoISO,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out DateTime dataDesde))
+    {
+        Console.WriteLine($"Data inválida: {valorDataDesde}. Formato obrigatório: AAAA-MM-DD.");
+        return;
+    }
+    filtroDataDesde = dataDesde;
 }
 
 try
@@ -62,6 +90,7 @@ Dictionary<int, int> statusCodeCounts = new();
 
 const int TopN = 5;
 
+
 foreach (var logEntry in linhas)
 {
     contadorLinhas++;
@@ -69,8 +98,22 @@ foreach (var logEntry in linhas)
     {
         string[] partes = logEntry.Split(' ');
         int statusCode = int.Parse(partes[8]);
+        string textoData = partes[3].TrimStart('[');
+
+        string formatoDataLog = "dd/MMM/yyyy:HH:mm:ss";
+
+        DateTime dataLog = DateTime.ParseExact(
+            textoData,
+            formatoDataLog,
+            CultureInfo.InvariantCulture
+        );
 
         if (filtroCodigo != null && statusCode != filtroCodigo)
+        {
+            continue;
+        }
+
+        if (filtroDataDesde != null && dataLog < filtroDataDesde)
         {
             continue;
         }
@@ -94,13 +137,17 @@ foreach (var logEntry in linhas)
 int linhasInvalidas = tipoErro.Values.Sum();
 
 Console.WriteLine($"\nFicheiro: {caminho}");
+if (filtroDataDesde != null)
+{
+    Console.WriteLine($"Filtro: desde {filtroDataDesde.Value.ToString("yyyy-MM-dd")}");
+}
 if (filtroCodigo != null)
 {
     Console.WriteLine($"Filtro: código {filtroCodigo}");
 }
 
 Console.WriteLine($"\nLinhas Lidas: {contadorLinhas}");
-if (filtroCodigo != null)
+if (filtroCodigo != null || filtroDataDesde != null)
 {
     Console.WriteLine($"Linhas que correspondem ao filtro: {statusCodeCounts.Values.Sum()}");
 }
@@ -133,6 +180,7 @@ void ExibirTopPedidos(string nome, Dictionary<string, int> contagem, int topN)
 
 ExibirTopPedidos("IPs", contagemIps, TopN);
 ExibirTopPedidos("Endpoints", contagemEndpoints, TopN);
+
 
 static void Contar<TChave>(Dictionary<TChave, int> contagens, TChave chave) where TChave : notnull
 {
