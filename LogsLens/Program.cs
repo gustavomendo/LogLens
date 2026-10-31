@@ -58,6 +58,37 @@ if (indiceDataDesde != -1)
     filtroDataDesde = dataDesde;
 }
 
+
+DateTime? filtroDataAte = null;
+DateTime? limiteDataAte = null;
+
+int indiceDataAte = Array.IndexOf(args, "--ate".ToLower());
+if (indiceDataAte != -1)
+{
+    if (indiceDataAte + 1 >= args.Length)
+    {
+        Console.WriteLine("Falta o valor do --ate. Exemplo: --ate 2023-01-01");
+        return;
+    }
+    string valorDataAte = args[indiceDataAte + 1];
+
+    string formatoISO = "yyyy-MM-dd";
+
+    if (!DateTime.TryParseExact(
+            valorDataAte,
+            formatoISO,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out DateTime dataAte))
+    {
+        Console.WriteLine($"Data inválida: {valorDataAte}. Formato obrigatório: AAAA-MM-DD.");
+        return;
+    }
+    filtroDataAte = dataAte;
+    limiteDataAte = dataAte.AddDays(1);
+}
+
+
 try
 {
     linhas = FileReader.ReadLogFile(caminho);
@@ -118,6 +149,11 @@ foreach (var logEntry in linhas)
             continue;
         }
 
+        if (limiteDataAte != null && dataLog >= limiteDataAte)
+        {
+            continue;
+        }
+
         Contar(statusCodeCounts, statusCode);
         string ip = partes[0];
         Contar(contagemIps, ip);
@@ -141,13 +177,17 @@ if (filtroDataDesde != null)
 {
     Console.WriteLine($"Filtro: desde {filtroDataDesde.Value.ToString("yyyy-MM-dd")}");
 }
+if (filtroDataAte != null)
+{
+    Console.WriteLine($"Filtro: até {filtroDataAte.Value.ToString("yyyy-MM-dd")}");
+}
 if (filtroCodigo != null)
 {
     Console.WriteLine($"Filtro: código {filtroCodigo}");
 }
 
 Console.WriteLine($"\nLinhas Lidas: {contadorLinhas}");
-if (filtroCodigo != null || filtroDataDesde != null)
+if (filtroCodigo != null || filtroDataDesde != null || filtroDataAte != null)
 {
     Console.WriteLine($"Linhas que correspondem ao filtro: {statusCodeCounts.Values.Sum()}");
 }
