@@ -2,7 +2,7 @@
 
 if (args.Length == 0)
 {
-    Console.WriteLine("Utilização: dotnet run -- <caminho_do_ficheiro_de_log> [--codigo <número>]");
+    Console.WriteLine("Utilização: dotnet run -- <caminho_do_ficheiro_de_log> [--codigo <número>] [--desde <AAAA-MM-DD>] [--ate <AAAA-MM-DD>]");
     return;
 }
 
