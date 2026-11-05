@@ -125,7 +125,7 @@ Dictionary<string, int> contagemEndpoints = new();
 Dictionary<int, int> statusCodeCounts = new();
 
 const int TopN = 5;
-
+const string FormatoDataLog = "dd/MMM/yyyy:HH:mm:ss";
 
 foreach (var logEntry in linhas)
 {
@@ -136,11 +136,9 @@ foreach (var logEntry in linhas)
         int statusCode = int.Parse(partes[8]);
         string textoData = partes[3].TrimStart('[');
 
-        string formatoDataLog = "dd/MMM/yyyy:HH:mm:ss";
-
         DateTime dataLog = DateTime.ParseExact(
             textoData,
-            formatoDataLog,
+            FormatoDataLog,
             CultureInfo.InvariantCulture
         );
 
