@@ -32,6 +32,7 @@ if (indiceCodigo != -1)
     filtroCodigo = codigo;
 }
 
+const string FormatoISO = "yyyy-MM-dd";
 DateTime? filtroDataDesde = null;
 int indiceDataDesde = Array.IndexOf(args, "--desde".ToLower());
 if (indiceDataDesde != -1)
@@ -43,11 +44,9 @@ if (indiceDataDesde != -1)
     }
     string valorDataDesde = args[indiceDataDesde + 1];
 
-    string formatoISO = "yyyy-MM-dd";
-
     if (!DateTime.TryParseExact(
             valorDataDesde,
-            formatoISO,
+            FormatoISO,
             CultureInfo.InvariantCulture,
             DateTimeStyles.None,
             out DateTime dataDesde))
@@ -72,11 +71,9 @@ if (indiceDataAte != -1)
     }
     string valorDataAte = args[indiceDataAte + 1];
 
-    string formatoISO = "yyyy-MM-dd";
-
     if (!DateTime.TryParseExact(
             valorDataAte,
-            formatoISO,
+            FormatoISO,
             CultureInfo.InvariantCulture,
             DateTimeStyles.None,
             out DateTime dataAte))
