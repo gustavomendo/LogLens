@@ -93,7 +93,7 @@ if (indiceDataAte != -1)
     limiteDataAte = dataAte.AddDays(1);
     if (filtroDataDesde != null && limiteDataAte <= filtroDataDesde)
     {
-        Console.WriteLine($"O valor do --ate ({valorDataAte}) deve ser posterior ao valor do --desde ({filtroDataDesde.Value.ToString("yyyy-MM-dd")}).");
+        Console.WriteLine($"O valor do --ate ({valorDataAte}) não pode ser anterior ao valor do --desde ({filtroDataDesde.Value.ToString("yyyy-MM-dd")}).");
         return;
     }
 }
