@@ -11,7 +11,9 @@ IEnumerable<string> linhas;
 
 
 int? filtroCodigo = null;
-int indiceCodigo = Array.IndexOf(args, "--codigo".ToLower());
+int indiceCodigo = Array.FindIndex(
+    args,
+    arg => arg.ToLower() == "--codigo");
 
 if (indiceCodigo != -1)
 {
@@ -34,7 +36,10 @@ if (indiceCodigo != -1)
 
 const string FormatoISO = "yyyy-MM-dd";
 DateTime? filtroDataDesde = null;
-int indiceDataDesde = Array.IndexOf(args, "--desde".ToLower());
+int indiceDataDesde = Array.FindIndex(
+    args, 
+    arg => arg.ToLower() == "--desde");
+
 if (indiceDataDesde != -1)
 {
     if (indiceDataDesde + 1 >= args.Length)
@@ -61,7 +66,10 @@ if (indiceDataDesde != -1)
 DateTime? filtroDataAte = null;
 DateTime? limiteDataAte = null;
 
-int indiceDataAte = Array.IndexOf(args, "--ate".ToLower());
+int indiceDataAte = Array.FindIndex(
+    args, 
+    arg => arg.ToLower() == "--ate");
+
 if (indiceDataAte != -1)
 {
     if (indiceDataAte + 1 >= args.Length)
