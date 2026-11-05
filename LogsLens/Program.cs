@@ -216,7 +216,7 @@ foreach (var status in statusCodeCounts.OrderBy(x => x.Key))
     Console.WriteLine($"{status.Key}: {status.Value} {palavraPedido}");
 }
 
-void ExibirTopPedidos(string nome, Dictionary<string, int> contagem, int topN)
+ static void ExibirTopPedidos(string nome, Dictionary<string, int> contagem, int topN)
 {
     Console.WriteLine($"\nTop {topN} {nome} com mais pedidos: ");
     foreach (var item in contagem.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(topN))
