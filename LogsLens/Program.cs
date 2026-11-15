@@ -249,3 +249,4 @@ class FileReader
         return File.ReadLines(filePath);
     }
 }
+
