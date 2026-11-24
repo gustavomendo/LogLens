@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 namespace LogsLens;
 
 public class NginxAccessLogParser
@@ -21,7 +20,7 @@ public class NginxAccessLogParser
         string endpoint = partes[6];
 
         entrada = new LogEntry(ip, dataLog, statusCode, endpoint);
-        motivoErro = null;
+        motivoErro = "";
         return true;
     }
 
