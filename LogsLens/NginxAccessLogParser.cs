@@ -13,14 +13,25 @@ public class NginxAccessLogParser
             motivoErro = "Dados insuficientes";
             return false;
         }
-        int statusCode = int.Parse(partes[8]);
+        if (!int.TryParse(partes[8], out int statusCode))
+        {
+            entrada = null;
+            motivoErro = "Formato inválido";
+            return false;
+        }
         string textoData = partes[3].TrimStart('[');
 
-        DateTime dataLog = DateTime.ParseExact(
+        if (!DateTime.TryParseExact(
             textoData,
             FormatoDataLog,
-            CultureInfo.InvariantCulture
-        );
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out DateTime dataLog))
+        {
+            entrada = null;
+            motivoErro = "Formato inválido";
+            return false;
+        }
 
         string ip = partes[0];
         string endpoint = partes[6];
