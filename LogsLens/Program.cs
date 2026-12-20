@@ -1,5 +1,6 @@
-﻿using System.Globalization;
-
+﻿using LogsLens;
+using System.Globalization;
+NginxAccessLogParser parser = new NginxAccessLogParser();
 if (args.Length == 0)
 {
     Console.WriteLine("Utilização: dotnet run -- <caminho_do_ficheiro_de_log> [--codigo <número>] [--desde <AAAA-MM-DD>] [--ate <AAAA-MM-DD>]");
@@ -130,51 +131,24 @@ Dictionary<string, int> contagemEndpoints = new();
 Dictionary<int, int> statusCodeCounts = new();
 
 const int TopN = 5;
-const string FormatoDataLog = "dd/MMM/yyyy:HH:mm:ss";
-
+LogFilter filtro = new LogFilter(filtroCodigo, filtroDataDesde, limiteDataAte);
 foreach (var logEntry in linhas)
 {
     contadorLinhas++;
-    try
+    if (!parser.TryParse(logEntry, out LogEntry? entrada, out string motivoErro))
     {
-        string[] partes = logEntry.Split(' ');
-        int statusCode = int.Parse(partes[8]);
-        string textoData = partes[3].TrimStart('[');
-
-        DateTime dataLog = DateTime.ParseExact(
-            textoData,
-            FormatoDataLog,
-            CultureInfo.InvariantCulture
-        );
-
-        if (filtroCodigo != null && statusCode != filtroCodigo)
-        {
-            continue;
-        }
-
-        if (filtroDataDesde != null && dataLog < filtroDataDesde)
-        {
-            continue;
-        }
-
-        if (limiteDataAte != null && dataLog >= limiteDataAte)
-        {
-            continue;
-        }
-
-        Contar(statusCodeCounts, statusCode);
-        string ip = partes[0];
-        Contar(contagemIps, ip);
-        string endpoint = partes[6];
-        Contar(contagemEndpoints, endpoint);
+       Contar(tipoErro, motivoErro);
+       continue;
     }
-    catch (FormatException)
+    else
     {
-        Contar(tipoErro, FormatoInvalido);
-    }
-    catch (IndexOutOfRangeException)
-    {
-        Contar(tipoErro, DadosInsuficientes);
+        if (!filtro.Filtrar(entrada!))
+        {
+            continue;
+        }
+        Contar(statusCodeCounts, entrada!.Codigo);
+        Contar(contagemIps, entrada!.IP);
+        Contar(contagemEndpoints, entrada!.Endpoint);
     }
 }
 
@@ -228,7 +202,6 @@ foreach (var status in statusCodeCounts.OrderBy(x => x.Key))
 
 ExibirTopPedidos("IPs", contagemIps, TopN);
 ExibirTopPedidos("Endpoints", contagemEndpoints, TopN);
-
 
 static void Contar<TChave>(Dictionary<TChave, int> contagens, TChave chave) where TChave : notnull
 {
