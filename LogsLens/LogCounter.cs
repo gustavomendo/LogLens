@@ -2,14 +2,14 @@
 
 public class LogCounter
 {
-    Dictionary<int, int> contagemCodigos = new Dictionary<int, int>();
-    Dictionary<string, int> contagemIps = new Dictionary<string, int>();
-    Dictionary<string, int> contagemEndpoints = new Dictionary<string, int>();
-    Dictionary<string, int> tipoErro = new Dictionary<string, int>();
+    public Dictionary<int, int> ContagemCodigos { get; } = new();
+    public Dictionary<string, int> ContagemIps { get; } = new();
+    public Dictionary<string, int> ContagemEndpoints { get; } = new();
+    public Dictionary<string, int> TipoErro { get; } = new();
 
     public LogCounter()
     {
-        
+
     }
 
     private void Contar<TChave>(Dictionary<TChave, int> contagens, TChave chave) where TChave : notnull
@@ -25,13 +25,13 @@ public class LogCounter
     }
     public void RegistarLog(LogEntry logEntry)
     {
-        Contar(contagemCodigos, logEntry.Codigo);
-        Contar(contagemIps, logEntry.IP);
-        Contar(contagemEndpoints, logEntry.Endpoint);
+        Contar(ContagemCodigos, logEntry.Codigo);
+        Contar(ContagemIps, logEntry.IP);
+        Contar(ContagemEndpoints, logEntry.Endpoint);
     }
 
     public void RegistarErro(string tipo)
     {
-        Contar(tipoErro, tipo);
+        Contar(TipoErro, tipo);
     }
 }

@@ -122,22 +122,19 @@ if (!linhas.Any())
 }
 
 int contadorLinhas = 0;
-Dictionary<string, int> tipoErro = new();
 const string FormatoInvalido = "Formato inválido";
 const string DadosInsuficientes = "Dados insuficientes";
 
-Dictionary<string, int> contagemIps = new();
-Dictionary<string, int> contagemEndpoints = new();
-Dictionary<int, int> statusCodeCounts = new();
 
 const int TopN = 5;
 LogFilter filtro = new LogFilter(filtroCodigo, filtroDataDesde, limiteDataAte);
+LogCounter contador = new LogCounter(); 
 foreach (var logEntry in linhas)
 {
     contadorLinhas++;
     if (!parser.TryParse(logEntry, out LogEntry? entrada, out string motivoErro))
     {
-       Contar(tipoErro, motivoErro);
+       contador.RegistarErro(motivoErro);
        continue;
     }
     else
@@ -146,13 +143,10 @@ foreach (var logEntry in linhas)
         {
             continue;
         }
-        Contar(statusCodeCounts, entrada!.Codigo);
-        Contar(contagemIps, entrada!.IP);
-        Contar(contagemEndpoints, entrada!.Endpoint);
+       contador.RegistarLog(entrada!);
     }
 }
-
-int linhasInvalidas = tipoErro.Values.Sum();
+int linhasInvalidas = contador.TipoErro.Values.Sum();
 
 Console.WriteLine($"\nFicheiro: {caminho}");
 if (filtroDataDesde != null)
@@ -171,7 +165,7 @@ if (filtroCodigo != null)
 Console.WriteLine($"\nLinhas Lidas: {contadorLinhas}");
 if (filtroCodigo != null || filtroDataDesde != null || filtroDataAte != null)
 {
-    Console.WriteLine($"Linhas que correspondem ao filtro: {statusCodeCounts.Values.Sum()}");
+    Console.WriteLine($"Linhas que correspondem ao filtro: {contador.ContagemCodigos.Values.Sum()}");
 }
 else
 {
@@ -179,12 +173,12 @@ else
     Console.WriteLine($"Linhas Inválidas: {linhasInvalidas}");
 
     Console.WriteLine("\nLinhas inválidas por tipo de erro: ");
-    Console.WriteLine($"{FormatoInvalido}: {tipoErro.GetValueOrDefault(FormatoInvalido, 0)}");
-    Console.WriteLine($"{DadosInsuficientes}: {tipoErro.GetValueOrDefault(DadosInsuficientes, 0)}");
+    Console.WriteLine($"{FormatoInvalido}: {contador.TipoErro.GetValueOrDefault(FormatoInvalido, 0)}");
+    Console.WriteLine($"{DadosInsuficientes}: {contador.TipoErro.GetValueOrDefault(DadosInsuficientes, 0)}");
 }
 
 Console.WriteLine("\nContagem de códigos de status: ");
-foreach (var status in statusCodeCounts.OrderBy(x => x.Key))
+foreach (var status in contador.ContagemCodigos.OrderBy(x => x.Key))
 {
     string palavraPedido = status.Value == 1 ? "pedido" : "pedidos";
     Console.WriteLine($"{status.Key}: {status.Value} {palavraPedido}");
@@ -200,20 +194,8 @@ foreach (var status in statusCodeCounts.OrderBy(x => x.Key))
     }
 }
 
-ExibirTopPedidos("IPs", contagemIps, TopN);
-ExibirTopPedidos("Endpoints", contagemEndpoints, TopN);
-
-static void Contar<TChave>(Dictionary<TChave, int> contagens, TChave chave) where TChave : notnull
-{
-    if (contagens.ContainsKey(chave))
-    {
-        contagens[chave]++;
-    }
-    else
-    {
-        contagens[chave] = 1;
-    }
-}
+ExibirTopPedidos("IPs", contador.ContagemIps, TopN);
+ExibirTopPedidos("Endpoints", contador.ContagemEndpoints, TopN);
 
 class FileReader
 {
