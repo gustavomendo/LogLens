@@ -68,7 +68,7 @@ Aplicação de consola em C# (.NET 8) que lê ficheiros de log de acesso (format
 | --- | --- | --- |
 | v0.1 | Ler log; contar pedidos por código HTTP; tratar linhas inválidas | ✅ Concluída |
 | v0.2 | Top IPs e endpoints; filtros por código e data | ✅ Concluída (05/11/2026, commit `a230ad2`) |
-| v0.3 | Testes unitários (xUnit) do parser e das consultas; ficheiros grandes em stream | 🔜 Próxima |
+| v0.3 | Testes unitários (xUnit) do parser e das consultas; ficheiros grandes em stream | ✅ Concluída (29/12/2026) |
 | v0.4 | Segundo formato: `auth.log` do Linux, através de uma interface `ILogParser` | Por fazer |
 | v1.0 | Deteção de força bruta (N falhas do mesmo IP em M minutos) → alerta; saída em JSON | Por fazer |
 
@@ -135,16 +135,29 @@ Sem BD, API, autenticação ou Docker neste projeto. Logging não é necessário
 
 **Perguntas de "porquê" em aberto (retomar antes de começar a v0.3):**
 
-1. Regra da explicação sobre o `--codigo`: (a) porque é que a validação vem antes de abrir o ficheiro; (b) `TryParse` vs `Parse` + `try/catch` — em que categoria cai `--codigo abc` (falha esperada) e o ficheiro inexistente (excecional)? (A pergunta "quanto vale `filtroCodigo` sem flag" já está respondida: `null`, e porque não `0`.)
-2. `ExibirTopPedidos`: porque é que o título recebe só a palavra, e porque é que `topN` é parâmetro e não a constante. Por decidir: torná-lo `static`, como o `Contar`.
-3. Reescrever sozinho, sem olhar, o bloco de validação do `--codigo` e o corpo do `Contar`.
-4. Confirmar os testes do `--codigo` sem valor e com `abc`.
+1. Regra da explicação sobre o `--codigo`: (a) ✅ respondida (05/11/2026): validar antes = erro imediato sem ler o ficheiro; validar depois = o utilizador espera pela leitura toda para saber que escreveu mal ("fail fast"); (b) ✅ respondida: falha esperada (`--codigo abc`) → `TryParse`; situação excecional (ficheiro inexistente) → exceção. Linhas mal formadas no log são **esperadas** (têm contador e secção no output) → o `int.Parse` + `catch` do ciclo está na categoria errada: trocar por `TryParse` + verificar `Length` **na v0.3, depois de haver testes** que protejam o refactor. (A pergunta "quanto vale `filtroCodigo` sem flag" já está respondida: `null`, e porque não `0`.)
+2. `ExibirTopPedidos`: ✅ porque é que o título recebe só a palavra (o texto comum fica num só sítio dentro do método; com o título inteiro, mudar "com mais pedidos" obrigava a alterar cada chamada); ✅ e porque é que `topN` é parâmetro e não a constante (cada chamada escolhe o seu tamanho, ex.: 5 IPs e 10 endpoints; com a constante lá dentro, todos os tops teriam 5 — hoje ambos usam 5, por isso é flexibilidade ainda não usada). ✅ Tornado `static` (commit `08e5b01`): o compilador impede-o de usar por engano variáveis que não recebeu.
+3. ✅ Reescrita a frio (15/11/2026): `Contar` escrito de memória, certo; `int? filtroCodigo = null` e `FindIndex` certos e explicados volta a volta. Os dois `if` (falta valor / `TryParse`) dados por feitos — o código volta a ser mexido na v0.3.
+4. ✅ Testes do `--codigo` sem valor ("Falta o valor": `indiceCodigo + 1 >= args.Length`, a posição do valor não existe) e com `abc` ("Código inválido": `TryParse` falha).
 
-**v0.3 — testes com xUnit (próxima versão):**
+**Desenho da v0.3 (decidido em 15/11/2026):**
 
-5. Criar o projeto `LogLens.Tests` e correr um primeiro teste vazio no WSL.
-6. Primeiros testes: os casos do filtro por data descobertos à mão (meia-noite, fronteira `<`/`>=`, datas iguais).
-7. Para conseguir testar, a lógica tem de sair do `Program.cs` para métodos/classes que um teste consiga chamar — decidir o desenho antes do código.
+- `LogEntry`: uma linha já lida — `IP` (`string`), `Data` (`DateTime`), `Codigo` (`int`), `Endpoint` (`string`). Só os campos que o programa usa. **Imutável**: valores recebidos no construtor e só de leitura, para o `LogEntry` não mudar depois de criado (preferido ao `required` com `set`).
+- Parser: `bool TryParse(string linha, out LogEntry entrada, out string motivoErro)` — mesmo padrão do `int.TryParse` (linha inválida é falha esperada, não exceção). O segundo `out` mantém para o utilizador a distinção "Formato inválido" / "Dados insuficientes" (rejeitada a alternativa de devolver só `bool` e perder essa informação).
+- O parser do nginx chama-se `NginxAccessLogParser`: o nome diz o formato (na v0.4 haverá o `AuthLogParser`).
+- Filtrar e contar são duas responsabilidades (regra do "e") → duas classes:
+  - `LogFilter`: recebe no **construtor**, uma vez, o que o utilizador pediu (código, desde, limite até — este já com o "+1 dia" somado por quem chama, não pelo próprio `LogFilter`); método `Filtrar(LogEntry)` devolve `bool` (passa ou não).
+  - `LogCounter`: 4 propriedades só de leitura (`ContagemCodigos`, `ContagemIps`, `ContagemEndpoints`, `TipoErro`); `RegistarLog(LogEntry)` e `RegistarErro(string)`.
+- Ordem de implementação: `LogEntry` → parser → filtro → contador → testes de cada um.
+
+**v0.3 — testes com xUnit:** ✅ concluído (29/12/2026)
+
+5. ✅ Projeto `LogLens.Tests` criado, com referência ao `LogsLens`.
+6. ✅ Testes do `LogFilter` (3 casos de fronteira de data: meia-noite do `LimiteAte`, dentro do limite, igualdade em `Desde`), do `NginxAccessLogParser.TryParse` (linha válida, dados insuficientes, formato inválido) e do `LogCounter` (contagem simples, soma em vez de substituir, `RegistarErro`). 9 testes, todos a passar.
+7. ✅ `Program.cs` já usa `LogEntry` + `NginxAccessLogParser` + `LogFilter` + `LogCounter` em vez da lógica inline — output confirmado igual ao de antes do refactor (41/39/2 sem filtro; 38 com `--ate 2026-10-05`; 1 com `--desde 2026-10-06`; 4 com `--codigo 500 --desde/--ate 2026-10-05`).
+8. ✅ Ficheiros grandes em stream: testado com ficheiro de 128MB/1,3M linhas — memória subiu só ~28MB face ao ficheiro pequeno, confirma que o `File.ReadLines` não carrega tudo para RAM.
+
+**Próximo: v0.4** — interface `ILogParser` (o `NginxAccessLogParser` passa a implementá-la) e `AuthLogParser` para o `auth.log` do Linux. Decisão por tomar: o que a interface declara (só `TryParse`?) e se `LogEntry` chega para os dois formatos ou precisa de campos novos.
 
 ## Lições já aprendidas (para eu não repetir)
 
@@ -169,6 +182,7 @@ Sem BD, API, autenticação ou Docker neste projeto. Logging não é necessário
 
 - Variáveis locais em camelCase; constantes e tipos em PascalCase.
 - Português nas mensagens, variáveis e comentários.
+- Classes com nomes técnicos em inglês (parser, log…), consistentes com o .NET (ex.: `NginxAccessLogParser`, `TryParse`).
 - Formato de data para o utilizador escrito como `AAAA-MM-DD` (o `yyyy-MM-dd` é sintaxe do .NET).
 - `Ctrl+K, Ctrl+D` no Visual Studio antes de cada commit.
 - Mensagens de commit: `vX.Y: descrição`, `Passo N: descrição` ou `Refatorar: descrição`.
