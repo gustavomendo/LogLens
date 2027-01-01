@@ -70,7 +70,7 @@ Aplicação de consola em C# (.NET 8) que lê ficheiros de log de acesso (format
 | v0.2 | Top IPs e endpoints; filtros por código e data | ✅ Concluída (05/11/2026, commit `a230ad2`) |
 | v0.3 | Testes unitários (xUnit) do parser e das consultas; ficheiros grandes em stream | ✅ Concluída (29/12/2026) |
 | v0.4 | Segundo formato: `auth.log` do Linux, através de uma interface `ILogParser` | ✅ Concluída (01/01/2027) |
-| v1.0 | Deteção de força bruta (N falhas do mesmo IP em M minutos) → alerta; saída em JSON | Por fazer |
+| v1.0 | Deteção de força bruta (N falhas do mesmo IP em M minutos) → alerta; saída em JSON | ✅ Concluída (01/01/2027) |
 
 Sem BD, API, autenticação ou Docker neste projeto. Logging não é necessário.
 
@@ -166,7 +166,14 @@ Sem BD, API, autenticação ou Docker neste projeto. Logging não é necessário
 - 4 testes novos no `AuthLogParser` (13/13 no total).
 - **Por decisão:** o `AuthLogParser` não está ligado ao `Program.cs`. `LogFilter`/`LogCounter` só sabem lidar com `LogEntry` (conceitos HTTP: código, endpoint); uma `EntradaAuth` passaria pelo `else if (entrada is LogEntry ...)` sem entrar em lado nenhum — nem contada, nem como inválida. Essa ligação fica para a v1.0, quando o detetor de força bruta consumir `EntradaAuth` diretamente (sem passar por `LogFilter`/`LogCounter`).
 
-**Próximo: v1.0** — deteção de força bruta (N falhas de login do mesmo IP em M minutos → alerta) a partir de `EntradaAuth`, e saída em JSON. Decisões por tomar: valores de N e M; se o JSON é sempre a saída ou só com uma flag nova.
+**v1.0:** ✅ concluído (01/01/2027) — LogLens completo, segundo o plano de evolução.
+
+- `DetetorForcaBruta.Detetar(IEnumerable<EntradaAuth>, int numFalhas, int janelaMinutos)`: agrupa falhas por IP, ordena por data, janela deslizante (ponteiro `esquerda` só avança quando a diferença excede a janela) — devolve a lista de IPs alertados.
+- Flags novas: `--formato auth` (liga o `AuthLogParser` + `DetetorForcaBruta`; default é `nginx`), `--falhas` (default 4), `--janela` (default 5, minutos).
+- `--json`: saída em JSON (objetos anónimos com `System.Text.Json`, sem classes novas) em vez de texto, mesmos dados nos dois formatos.
+- 3 testes novos no `DetetorForcaBruta` (caso calculado à mão de 4 falhas em 5 min, falhas fora da janela, sucesso não conta). 16/16 testes no total.
+- Ficheiro de teste novo: `auth.log` (7 linhas: 5 falhas seguidas do mesmo IP que disparam o alerta, 1 sucesso, 1 falha isolada de outro IP). `.gitignore` teve de ganhar exceções (`!LogsLens/access.log` etc.) porque a regra geral `*.log` apanhava também os ficheiros de teste, não só logs de build.
+- Testado manualmente: nginx texto/JSON e auth texto/JSON, todos com os números esperados; `--falhas 2 --janela 1` também confirmado à mão.
 
 ## Lições já aprendidas (para eu não repetir)
 
