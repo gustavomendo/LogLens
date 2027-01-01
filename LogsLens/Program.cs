@@ -132,18 +132,18 @@ LogCounter contador = new LogCounter();
 foreach (var logEntry in linhas)
 {
     contadorLinhas++;
-    if (!parser.TryParse(logEntry, out LogEntry? entrada, out string motivoErro))
+    if (!parser.TryParse(logEntry, out IRegistoLog? entrada, out string motivoErro))
     {
        contador.RegistarErro(motivoErro);
        continue;
     }
-    else
+    else if (entrada is LogEntry entradaNginx)
     {
-        if (!filtro.Filtrar(entrada!))
+        if (!filtro.Filtrar(entradaNginx))
         {
             continue;
         }
-       contador.RegistarLog(entrada!);
+       contador.RegistarLog(entradaNginx);
     }
 }
 int linhasInvalidas = contador.TipoErro.Values.Sum();

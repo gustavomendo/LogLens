@@ -12,14 +12,15 @@ public class NginxAccessLogParserTests
         string linha = "192.168.1.10 - - [05/Oct/2026:09:14:02 +0100] \"GET /api/clients HTTP/1.1\" 200 1532 \"-\" \"Mozilla/5.0\"";
 
         // Act
-        bool resultado = parser.TryParse(linha, out LogEntry? entrada, out string motivoErro);
+        bool resultado = parser.TryParse(linha, out IRegistoLog? entrada, out string motivoErro);
 
         // Assert
         Assert.True(resultado);
-        Assert.Equal("192.168.1.10", entrada!.IP);
-        Assert.Equal(200, entrada.Codigo);
-        Assert.Equal("/api/clients", entrada.Endpoint);
-        Assert.Equal(new DateTime(2026, 10, 05, 9, 14, 02), entrada.Data);
+        var entradaNginx = Assert.IsType<LogEntry>(entrada);
+        Assert.Equal("192.168.1.10", entradaNginx.IP);
+        Assert.Equal(200, entradaNginx.Codigo);
+        Assert.Equal("/api/clients", entradaNginx.Endpoint);
+        Assert.Equal(new DateTime(2026, 10, 05, 9, 14, 02), entradaNginx.Data);
         Assert.Equal("", motivoErro);
     }
 
@@ -31,7 +32,7 @@ public class NginxAccessLogParserTests
         string linha = "192.168.1.10 - - [05/Oct/2026:09:14:02 +0100]";
 
         // Act
-        bool resultado = parser.TryParse(linha, out LogEntry? entrada, out string motivoErro);
+        bool resultado = parser.TryParse(linha, out IRegistoLog? entrada, out string motivoErro);
 
         // Assert
         Assert.False(resultado);
@@ -47,7 +48,7 @@ public class NginxAccessLogParserTests
         string linha = "192.168.1.10 - - [05/Oct/2026:09:14:02 +0100] \"GET /api/clients HTTP/1.1\" abc 1532 \"-\" \"Mozilla/5.0\"";
 
         // Act
-        bool resultado = parser.TryParse(linha, out LogEntry? entrada, out string motivoErro);
+        bool resultado = parser.TryParse(linha, out IRegistoLog? entrada, out string motivoErro);
 
         // Assert
         Assert.False(resultado);

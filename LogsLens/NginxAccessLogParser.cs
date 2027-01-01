@@ -1,10 +1,10 @@
 ﻿using System.Globalization;
 namespace LogsLens;
 
-public class NginxAccessLogParser
+public class NginxAccessLogParser : ILogParser
 {
     private const string FormatoDataLog = "dd/MMM/yyyy:HH:mm:ss";
-    public bool TryParse(string linha, out LogEntry? entrada, out string motivoErro)
+    public bool TryParse(string linha, out IRegistoLog? entrada, out string motivoErro)
     {
         string[] partes = linha.Split(' ');
         if (partes.Length < 9)

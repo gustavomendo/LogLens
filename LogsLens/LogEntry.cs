@@ -1,6 +1,6 @@
 ﻿namespace LogsLens;
 
-public class LogEntry
+public class LogEntry : IRegistoLog
 {
     public string IP { get; }
     public DateTime Data { get; }
