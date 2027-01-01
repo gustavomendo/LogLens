@@ -98,6 +98,9 @@ StyleCopReport.xml
 *.tmp_proj
 *_wpftmp.csproj
 *.log
+!LogsLens/access.log
+!LogsLens/vazio.log
+!LogsLens/auth.log
 *.tlog
 *.vspscc
 *.vssscc

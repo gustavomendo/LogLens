@@ -100,6 +100,46 @@ if (indiceDataAte != -1)
 }
 
 
+string formato = "nginx";
+int indiceFormato = Array.FindIndex(args, arg => arg.ToLower() == "--formato");
+if (indiceFormato != -1)
+{
+    if (indiceFormato + 1 >= args.Length)
+    {
+        Console.WriteLine("Falta o valor do --formato. Exemplo: --formato auth");
+        return;
+    }
+    string valorFormato = args[indiceFormato + 1].ToLower();
+    if (valorFormato != "nginx" && valorFormato != "auth")
+    {
+        Console.WriteLine($"Formato inválido: {valorFormato}. Usa \"nginx\" ou \"auth\".");
+        return;
+    }
+    formato = valorFormato;
+}
+
+int numFalhas = 4;
+int indiceFalhas = Array.FindIndex(args, arg => arg.ToLower() == "--falhas");
+if (indiceFalhas != -1)
+{
+    if (indiceFalhas + 1 >= args.Length || !int.TryParse(args[indiceFalhas + 1], out numFalhas))
+    {
+        Console.WriteLine("Valor inválido para --falhas. Exemplo: --falhas 4");
+        return;
+    }
+}
+
+int janela = 5;
+int indiceJanela = Array.FindIndex(args, arg => arg.ToLower() == "--janela");
+if (indiceJanela != -1)
+{
+    if (indiceJanela + 1 >= args.Length || !int.TryParse(args[indiceJanela + 1], out janela))
+    {
+        Console.WriteLine("Valor inválido para --janela. Exemplo: --janela 5");
+        return;
+    }
+}
+
 try
 {
     linhas = FileReader.ReadLogFile(caminho);
@@ -118,6 +158,12 @@ catch (UnauthorizedAccessException)
 if (!linhas.Any())
 {
     Console.WriteLine($"O ficheiro {caminho} está vazio. Nenhum pedido para analisar.");
+    return;
+}
+
+if (formato == "auth")
+{
+    ProcessarAuth(caminho, linhas, numFalhas, janela);
     return;
 }
 
@@ -196,6 +242,49 @@ foreach (var status in contador.ContagemCodigos.OrderBy(x => x.Key))
 
 ExibirTopPedidos("IPs", contador.ContagemIps, TopN);
 ExibirTopPedidos("Endpoints", contador.ContagemEndpoints, TopN);
+
+static void ProcessarAuth(string caminho, IEnumerable<string> linhas, int numFalhas, int janela)
+{
+    var authParser = new AuthLogParser();
+    var detetor = new DetetorForcaBruta();
+    var entradasValidas = new List<EntradaAuth>();
+    int linhasLidas = 0;
+    int linhasInvalidas = 0;
+
+    foreach (var linha in linhas)
+    {
+        linhasLidas++;
+        if (!authParser.TryParse(linha, out IRegistoLog? entrada, out string motivoErro))
+        {
+            linhasInvalidas++;
+            continue;
+        }
+        if (entrada is EntradaAuth entradaAuth)
+        {
+            entradasValidas.Add(entradaAuth);
+        }
+    }
+
+    List<string> ipsAlertados = detetor.Detetar(entradasValidas, numFalhas, janela);
+
+    Console.WriteLine($"\nFicheiro: {caminho}");
+    Console.WriteLine($"Linhas Lidas: {linhasLidas}");
+    Console.WriteLine($"Linhas Válidas: {linhasLidas - linhasInvalidas}");
+    Console.WriteLine($"Linhas Inválidas: {linhasInvalidas}");
+
+    Console.WriteLine($"\nDeteção de força bruta (--falhas {numFalhas} em --janela {janela} minutos):");
+    if (ipsAlertados.Count == 0)
+    {
+        Console.WriteLine("Nenhum IP alertado.");
+    }
+    else
+    {
+        foreach (var ip in ipsAlertados)
+        {
+            Console.WriteLine($"ALERTA: {ip}");
+        }
+    }
+}
 
 class FileReader
 {
