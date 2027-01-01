@@ -1,5 +1,6 @@
 ﻿using LogsLens;
 using System.Globalization;
+using System.Text.Json;
 NginxAccessLogParser parser = new NginxAccessLogParser();
 if (args.Length == 0)
 {
@@ -140,6 +141,8 @@ if (indiceJanela != -1)
     }
 }
 
+bool json = Array.Exists(args, arg => arg.ToLower() == "--json");
+
 try
 {
     linhas = FileReader.ReadLogFile(caminho);
@@ -163,7 +166,7 @@ if (!linhas.Any())
 
 if (formato == "auth")
 {
-    ProcessarAuth(caminho, linhas, numFalhas, janela);
+    ProcessarAuth(caminho, linhas, numFalhas, janela, json);
     return;
 }
 
@@ -193,6 +196,28 @@ foreach (var logEntry in linhas)
     }
 }
 int linhasInvalidas = contador.TipoErro.Values.Sum();
+int linhasValidas = contadorLinhas - linhasInvalidas;
+bool comFiltro = filtroCodigo != null || filtroDataDesde != null || filtroDataAte != null;
+
+List<string> topIps = contador.ContagemIps.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(TopN).Select(x => $"{x.Key}: {x.Value}").ToList();
+List<string> topEndpoints = contador.ContagemEndpoints.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(TopN).Select(x => $"{x.Key}: {x.Value}").ToList();
+
+if (json)
+{
+    var resultado = new
+    {
+        Ficheiro = caminho,
+        LinhasLidas = contadorLinhas,
+        LinhasValidas = comFiltro ? (int?)null : linhasValidas,
+        LinhasInvalidas = comFiltro ? (int?)null : linhasInvalidas,
+        LinhasQueCorrespondemAoFiltro = comFiltro ? (int?)contador.ContagemCodigos.Values.Sum() : null,
+        ContagemPorCodigo = contador.ContagemCodigos,
+        TopIps = topIps,
+        TopEndpoints = topEndpoints
+    };
+    Console.WriteLine(JsonSerializer.Serialize(resultado, new JsonSerializerOptions { WriteIndented = true }));
+    return;
+}
 
 Console.WriteLine($"\nFicheiro: {caminho}");
 if (filtroDataDesde != null)
@@ -209,13 +234,13 @@ if (filtroCodigo != null)
 }
 
 Console.WriteLine($"\nLinhas Lidas: {contadorLinhas}");
-if (filtroCodigo != null || filtroDataDesde != null || filtroDataAte != null)
+if (comFiltro)
 {
     Console.WriteLine($"Linhas que correspondem ao filtro: {contador.ContagemCodigos.Values.Sum()}");
 }
 else
 {
-    Console.WriteLine($"Linhas Válidas: {contadorLinhas - linhasInvalidas}");
+    Console.WriteLine($"Linhas Válidas: {linhasValidas}");
     Console.WriteLine($"Linhas Inválidas: {linhasInvalidas}");
 
     Console.WriteLine("\nLinhas inválidas por tipo de erro: ");
@@ -243,7 +268,7 @@ foreach (var status in contador.ContagemCodigos.OrderBy(x => x.Key))
 ExibirTopPedidos("IPs", contador.ContagemIps, TopN);
 ExibirTopPedidos("Endpoints", contador.ContagemEndpoints, TopN);
 
-static void ProcessarAuth(string caminho, IEnumerable<string> linhas, int numFalhas, int janela)
+static void ProcessarAuth(string caminho, IEnumerable<string> linhas, int numFalhas, int janela, bool json)
 {
     var authParser = new AuthLogParser();
     var detetor = new DetetorForcaBruta();
@@ -266,6 +291,20 @@ static void ProcessarAuth(string caminho, IEnumerable<string> linhas, int numFal
     }
 
     List<string> ipsAlertados = detetor.Detetar(entradasValidas, numFalhas, janela);
+
+    if (json)
+    {
+        var resultado = new
+        {
+            Ficheiro = caminho,
+            LinhasLidas = linhasLidas,
+            LinhasValidas = linhasLidas - linhasInvalidas,
+            LinhasInvalidas = linhasInvalidas,
+            IpsAlertados = ipsAlertados
+        };
+        Console.WriteLine(JsonSerializer.Serialize(resultado, new JsonSerializerOptions { WriteIndented = true }));
+        return;
+    }
 
     Console.WriteLine($"\nFicheiro: {caminho}");
     Console.WriteLine($"Linhas Lidas: {linhasLidas}");
