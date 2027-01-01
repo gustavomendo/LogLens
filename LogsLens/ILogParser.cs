@@ -2,5 +2,5 @@
 
 public interface ILogParser 
 {
-    public bool TryParse(string linha, out IRegistoLog entrada, out string motivoErro);
+    public bool TryParse(string linha, out IRegistoLog? entrada, out string motivoErro);
 }
