@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Notas pessoais de mentoria (não públicas)
+CLAUDE.md
