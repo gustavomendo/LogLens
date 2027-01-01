@@ -69,7 +69,7 @@ Aplicação de consola em C# (.NET 8) que lê ficheiros de log de acesso (format
 | v0.1 | Ler log; contar pedidos por código HTTP; tratar linhas inválidas | ✅ Concluída |
 | v0.2 | Top IPs e endpoints; filtros por código e data | ✅ Concluída (05/11/2026, commit `a230ad2`) |
 | v0.3 | Testes unitários (xUnit) do parser e das consultas; ficheiros grandes em stream | ✅ Concluída (29/12/2026) |
-| v0.4 | Segundo formato: `auth.log` do Linux, através de uma interface `ILogParser` | Por fazer |
+| v0.4 | Segundo formato: `auth.log` do Linux, através de uma interface `ILogParser` | ✅ Concluída (01/01/2027) |
 | v1.0 | Deteção de força bruta (N falhas do mesmo IP em M minutos) → alerta; saída em JSON | Por fazer |
 
 Sem BD, API, autenticação ou Docker neste projeto. Logging não é necessário.
@@ -157,7 +157,16 @@ Sem BD, API, autenticação ou Docker neste projeto. Logging não é necessário
 7. ✅ `Program.cs` já usa `LogEntry` + `NginxAccessLogParser` + `LogFilter` + `LogCounter` em vez da lógica inline — output confirmado igual ao de antes do refactor (41/39/2 sem filtro; 38 com `--ate 2026-10-05`; 1 com `--desde 2026-10-06`; 4 com `--codigo 500 --desde/--ate 2026-10-05`).
 8. ✅ Ficheiros grandes em stream: testado com ficheiro de 128MB/1,3M linhas — memória subiu só ~28MB face ao ficheiro pequeno, confirma que o `File.ReadLines` não carrega tudo para RAM.
 
-**Próximo: v0.4** — interface `ILogParser` (o `NginxAccessLogParser` passa a implementá-la) e `AuthLogParser` para o `auth.log` do Linux. Decisão por tomar: o que a interface declara (só `TryParse`?) e se `LogEntry` chega para os dois formatos ou precisa de campos novos.
+**v0.4:** ✅ concluído (01/01/2027)
+
+- `IRegistoLog` (interface): `IP`, `Data` — mínimo comum aos dois formatos.
+- `LogEntry : IRegistoLog` (nginx, já existia) e `EntradaAuth : IRegistoLog` (novo: `Utilizador`, `Sucesso`).
+- `ILogParser.TryParse(string, out IRegistoLog?, out string)`; `NginxAccessLogParser` e `AuthLogParser` implementam-na.
+- `AuthLogParser`: `Split(' ', StringSplitOptions.RemoveEmptyEntries)` — o `auth.log` usa dois espaços antes de dias de um dígito (`Oct  5`), o `Split` simples criava um elemento vazio e desalinhava os índices. Ano assumido como o atual (`DateTime.Now.Year`) — o `auth.log` não tem ano; falha em logs de anos anteriores ou na viragem de ano (limitação registada, como o fuso horário).
+- 4 testes novos no `AuthLogParser` (13/13 no total).
+- **Por decisão:** o `AuthLogParser` não está ligado ao `Program.cs`. `LogFilter`/`LogCounter` só sabem lidar com `LogEntry` (conceitos HTTP: código, endpoint); uma `EntradaAuth` passaria pelo `else if (entrada is LogEntry ...)` sem entrar em lado nenhum — nem contada, nem como inválida. Essa ligação fica para a v1.0, quando o detetor de força bruta consumir `EntradaAuth` diretamente (sem passar por `LogFilter`/`LogCounter`).
+
+**Próximo: v1.0** — deteção de força bruta (N falhas de login do mesmo IP em M minutos → alerta) a partir de `EntradaAuth`, e saída em JSON. Decisões por tomar: valores de N e M; se o JSON é sempre a saída ou só com uma flag nova.
 
 ## Lições já aprendidas (para eu não repetir)
 
